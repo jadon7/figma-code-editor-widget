@@ -25,6 +25,7 @@ import { java } from "@codemirror/lang-java";
 // Replaced by the widget to inject state
 const INITIAL_DOC = "";
 const INITIAL_LANGUAGE = "JavaScript";
+const INITIAL_FONT_SIZE = 24;
 
 // The mapping from languages to CodeMirror packages
 const LANGUAGES = [
@@ -93,8 +94,9 @@ dropdown.style.color = "white";
 dropdown.style.fontFamily = "monospace";
 dropdown.style.padding = "2px";
 dropdown.style.fontSize = "12px";
-dropdown.style.width = "100%";
+dropdown.style.width = "calc(100% - 80px)";
 dropdown.style.border = "none";
+dropdown.style.display = "inline-block";
 
 // Populate the dropdown options with languages
 for (const { name } of LANGUAGES) {
@@ -104,13 +106,77 @@ for (const { name } of LANGUAGES) {
   dropdown.appendChild(option);
 }
 dropdown.value = languageObject.name;
-document.body.appendChild(dropdown);
+
+// Create font size input
+const fontSizeInput = document.createElement("input");
+fontSizeInput.type = "number";
+fontSizeInput.min = "8";
+fontSizeInput.max = "200";
+fontSizeInput.value = "$$$INITIAL_FONT_SIZE$$$";
+fontSizeInput.style.background = "#444444";
+fontSizeInput.style.color = "white";
+fontSizeInput.style.fontFamily = "monospace";
+fontSizeInput.style.padding = "2px";
+fontSizeInput.style.fontSize = "12px";
+fontSizeInput.style.width = "70px";
+fontSizeInput.style.border = "none";
+fontSizeInput.style.display = "inline-block";
+fontSizeInput.style.marginLeft = "5px";
+fontSizeInput.title = "Font size (px)";
+
+// Create a container for the controls
+const controlsContainer = document.createElement("div");
+controlsContainer.style.display = "flex";
+controlsContainer.style.gap = "5px";
+controlsContainer.appendChild(dropdown);
+controlsContainer.appendChild(fontSizeInput);
+document.body.appendChild(controlsContainer);
 
 // The default style for output tokens
 const DEFAULT_STYLE: Style = {
   color: "",
   weight: "",
 };
+
+// Canvas for measuring text width
+const measureCanvas = document.createElement("canvas");
+const measureCtx = measureCanvas.getContext("2d")!;
+
+/**
+ * Checks if a character is a full-width character (CJK, etc.)
+ * @param char The character to check
+ * @returns true if the character is full-width
+ */
+function isFullWidthChar(char: string): boolean {
+  const code = char.charCodeAt(0);
+  // CJK Unified Ideographs, Hiragana, Katakana, Hangul, etc.
+  return (
+    (code >= 0x3000 && code <= 0x9FFF) ||   // CJK symbols and punctuation, Hiragana, Katakana, CJK Ideographs
+    (code >= 0xAC00 && code <= 0xD7AF) ||   // Hangul Syllables
+    (code >= 0xFF00 && code <= 0xFFEF)      // Fullwidth Forms
+  );
+}
+
+/**
+ * Measures the actual width of a text string based on character type
+ * @param text The text to measure
+ * @param fontSize The font size in pixels
+ * @returns The width in pixels
+ */
+function measureTextWidth(text: string, fontSize: number): number {
+  let width = 0;
+  for (let i = 0; i < text.length; i++) {
+    const char = text.charAt(i);
+    if (isFullWidthChar(char)) {
+      // Full-width characters (CJK) are approximately 1.0 * fontSize
+      width += fontSize * 1.0;
+    } else {
+      // Half-width characters (ASCII) are approximately 0.6 * fontSize
+      width += fontSize * 0.6;
+    }
+  }
+  return width;
+}
 
 /**
  * Gets the CodeMirror editor extension configuration for the given languages
@@ -180,16 +246,23 @@ function getExtensions(language: LanguageSupport, languageName: string) {
         let x = 0;
         let y = 0;
         let width = 0;
+
+        // Get the current font size from the input
+        const fontSize = parseInt(fontSizeInput.value) || 24;
+
         for (let i = 0; i < docContents.length; i++) {
           const text = docContents.charAt(i);
-          tokens.push({ i, x, y, text, style: DEFAULT_STYLE });
+          const charWidth = text === "\n" ? 0 : measureTextWidth(text, fontSize);
+
+          tokens.push({ i, x, y, text, style: DEFAULT_STYLE, width: charWidth });
+
           if (text === "\n") {
             // Line feed, advance newline
             x = 0;
             y++;
           } else {
-            // Advance character
-            x++;
+            // Advance character by actual width
+            x += charWidth;
             if (x > width) {
               // Note new max width
               width = x;
@@ -200,7 +273,7 @@ function getExtensions(language: LanguageSupport, languageName: string) {
         // Add one more line to the height
         const height = y + 1;
 
-        // Color in tokens
+        // Color in tokens (no need to re-measure, width is based on character type)
         for (const highlight of highlighting) {
           for (let i = highlight[0]; i < highlight[1]; i++) {
             tokens[i].style = getStyle(highlight[2]);
@@ -217,8 +290,10 @@ function getExtensions(language: LanguageSupport, languageName: string) {
             // Flush out current tokens
             const firstToken = currentRun[0];
             let combinedTokenText = "";
+            let combinedWidth = 0;
             for (const token of currentRun) {
               combinedTokenText += token.text;
+              combinedWidth += token.width;
             }
             newTokens.push({
               i: firstToken.i,
@@ -226,6 +301,7 @@ function getExtensions(language: LanguageSupport, languageName: string) {
               y: firstToken.y,
               style: firstToken.style,
               text: combinedTokenText,
+              width: combinedWidth,
             });
             // Set current run
             currentRun = [];
@@ -265,6 +341,7 @@ function getExtensions(language: LanguageSupport, languageName: string) {
           text: docContents,
           tokens: newTokens,
           language: languageName,
+          fontSize: parseInt(fontSizeInput.value) || 24,
         };
 
         // Pass the message back to the widget
@@ -288,6 +365,14 @@ const editor = new EditorView({
   parent: document.body,
 });
 
+// Focus the editor and move cursor to the end
+editor.focus();
+const docLength = editor.state.doc.length;
+editor.dispatch({
+  selection: { anchor: docLength, head: docLength },
+  scrollIntoView: true,
+});
+
 // Listen to dropdown change events and update the editor with a new extension
 // configuration based on the selected language
 dropdown.addEventListener("change", (e) => {
@@ -300,5 +385,13 @@ dropdown.addEventListener("change", (e) => {
     effects: StateEffect.reconfigure.of(
       getExtensions(languagePackage(), languageName)
     ),
+  });
+});
+
+// Listen to font size input changes and trigger editor update
+fontSizeInput.addEventListener("input", () => {
+  // Trigger a document change to recalculate with new font size
+  editor.dispatch({
+    changes: { from: 0, to: 0, insert: "" },
   });
 });

@@ -18,12 +18,18 @@ interface Color {
 
 function placeholderTokens(
   placeholderText: string,
-  language?: string
+  language?: string,
+  fontSize?: number
 ): Message {
   const tokens: Token[] = [];
   let x = 0;
   let y = 0;
   let width = 0;
+
+  // Default font size for measurement
+  const defaultFontSize = fontSize || 24;
+  const charWidth = defaultFontSize * 0.6; // Approximate width for placeholder
+
   for (let i = 0; i < placeholderText.length; i++) {
     const text = placeholderText.charAt(i);
 
@@ -36,13 +42,14 @@ function placeholderTokens(
         color: PLACEHOLDER,
         weight: "normal",
       },
+      width: text === "\n" ? 0 : charWidth,
     });
 
     if (text === "\n") {
       x = 0;
       y++;
     } else {
-      x++;
+      x += charWidth;
       if (x > width) {
         width = x;
       }
@@ -57,6 +64,7 @@ function placeholderTokens(
     text: placeholderText,
     tokens,
     language: language == null ? "JavaScript" : language,
+    fontSize: defaultFontSize,
   };
 }
 
@@ -153,7 +161,6 @@ function Widget() {
   const [FONT_SIZE, setFontSize] = useSyncedState("fontSize", 24);
   const [colorMode, setColorMode] = useSyncedState("colorMode", "light");
   const [includeFrame, setIncludeFrame] = useSyncedState("includeFrame", true);
-  const LETTER_WIDTH = FONT_SIZE * 0.6;
   const LETTER_HEIGHT = (FONT_SIZE / 24) * 30;
   const PADDING = (FONT_SIZE / 24) * 10;
   const CORNER_RADIUS = (FONT_SIZE / 24) * 8;
@@ -181,16 +188,6 @@ function Widget() {
           { label: "Dark mode", option: "dark" },
         ],
       },
-      {
-        itemType: "dropdown",
-        selectedOption: `${FONT_SIZE}`,
-        tooltip: "Font size",
-        propertyName: "fontSize",
-        options: SIZES.map((size) => ({
-          label: `${size}`,
-          option: `${size}`,
-        })),
-      },
     ],
     (e) => {
       if (e.propertyName === "includeFrame") {
@@ -199,17 +196,19 @@ function Widget() {
       if (e.propertyName === "colorMode") {
         setColorMode(e.propertyValue);
       }
-      if (e.propertyName === "fontSize") {
-        setFontSize(parseInt(e.propertyValue));
-      }
     }
   );
 
   useEffect(() => {
     figma.ui.onmessage = (msg: Message) => {
       if (msg.type === "text") {
+        // Update font size from the message
+        if (msg.fontSize) {
+          setFontSize(msg.fontSize);
+        }
+
         if (msg.text === "") {
-          setTokens(placeholderTokens(PLACEHOLDER_TEXT, msg.language));
+          setTokens(placeholderTokens(PLACEHOLDER_TEXT, msg.language, msg.fontSize));
         } else {
           setTokens(msg);
         }
@@ -219,7 +218,7 @@ function Widget() {
 
   const component = (
     <Frame
-      width={tokens.width * LETTER_WIDTH}
+      width={tokens.width}
       height={tokens.height * LETTER_HEIGHT}
       onClick={
         // Use async callbacks or return a promise to keep the Iframe window
@@ -235,6 +234,10 @@ function Widget() {
               .replace(
                 /['"]\$\$\$INITIAL_LANGUAGE\$\$\$['"]/,
                 JSON.stringify(tokens.language)
+              )
+              .replace(
+                /['"]\$\$\$INITIAL_FONT_SIZE\$\$\$['"]/,
+                FONT_SIZE.toString()
               );
 
             figma.showUI(injectedHtml, { width: 500, height: 300 });
@@ -246,7 +249,7 @@ function Widget() {
           <Text
             fontFamily={FONT_FAMILY}
             fontSize={FONT_SIZE}
-            x={token.x * LETTER_WIDTH}
+            x={token.x}
             y={token.y * LETTER_HEIGHT}
             fill={fillMode(getFill(token.style.color), colorMode)}
             fontWeight={ensureFontWeight(token.style.weight)}

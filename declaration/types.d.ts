@@ -4,6 +4,7 @@ interface Token {
   y: number;
   text: string;
   style: Style;
+  width: number; // Actual measured width in pixels
 }
 
 interface Style {
@@ -18,4 +19,5 @@ interface Message {
   text: string;
   tokens: Token[];
   language: string;
+  fontSize: number;
 }
