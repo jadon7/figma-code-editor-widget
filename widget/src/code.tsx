@@ -233,13 +233,8 @@ function Widget() {
               return;
             }
 
-            // Mark UI as opening
+            // Mark UI as opening (temporary debounce flag)
             setIsUIOpen(true);
-
-            // Reset the flag after 500ms to allow reopening
-            setTimeout(() => {
-              setIsUIOpen(false);
-            }, 500);
 
             try {
               // Close any existing UI first to ensure only one editor is open at a time
@@ -260,6 +255,12 @@ function Widget() {
                 );
 
               figma.showUI(injectedHtml, { width: 500, height: 300 });
+
+              // Reset the flag immediately after showing UI
+              // The 300ms delay is just to prevent rapid double-clicks
+              setTimeout(() => {
+                setIsUIOpen(false);
+              }, 300);
 
               // Don't resolve - keep the promise pending to keep the UI open
               // The UI will close when the user closes it manually
