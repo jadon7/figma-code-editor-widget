@@ -226,9 +226,10 @@ function Widget() {
         // opened. Resolving the promise, closing the Iframe window, or calling
         // "figma.closePlugin()" will terminate the code.
         () =>
-          new Promise((resolve) => {
+          new Promise<void>((resolve) => {
             // Prevent opening multiple windows from rapid clicking (debounce)
             if (isUIOpen) {
+              resolve(); // Resolve to prevent hanging
               return;
             }
 
@@ -240,24 +241,33 @@ function Widget() {
               setIsUIOpen(false);
             }, 500);
 
-            // Close any existing UI first to ensure only one editor is open at a time
-            figma.ui.close();
+            try {
+              // Close any existing UI first to ensure only one editor is open at a time
+              figma.ui.close();
 
-            const injectedHtml = __html__
-              .replace(
-                /['"]\$\$\$INITIAL_DOC\$\$\$['"]/,
-                JSON.stringify(tokens.text)
-              )
-              .replace(
-                /['"]\$\$\$INITIAL_LANGUAGE\$\$\$['"]/,
-                JSON.stringify(tokens.language)
-              )
-              .replace(
-                /['"]\$\$\$INITIAL_FONT_SIZE\$\$\$['"]/,
-                FONT_SIZE.toString()
-              );
+              const injectedHtml = __html__
+                .replace(
+                  /['"]\$\$\$INITIAL_DOC\$\$\$['"]/,
+                  JSON.stringify(tokens.text)
+                )
+                .replace(
+                  /['"]\$\$\$INITIAL_LANGUAGE\$\$\$['"]/,
+                  JSON.stringify(tokens.language)
+                )
+                .replace(
+                  /['"]\$\$\$INITIAL_FONT_SIZE\$\$\$['"]/,
+                  FONT_SIZE.toString()
+                );
 
-            figma.showUI(injectedHtml, { width: 500, height: 300 });
+              figma.showUI(injectedHtml, { width: 500, height: 300 });
+
+              // Don't resolve - keep the promise pending to keep the UI open
+              // The UI will close when the user closes it manually
+            } catch (error) {
+              console.error("Failed to open editor:", error);
+              setIsUIOpen(false);
+              resolve(); // Resolve on error to prevent hanging
+            }
           })
       }
     >
