@@ -142,6 +142,10 @@ function getFill(style: string): Color {
 
 const SIZES = [10, 12, 14, 16, 18, 20, 24, 32, 36, 40, 48, 64, 96, 128];
 
+// Module-level variable for debouncing (not persisted, resets on reload)
+let lastClickTime = 0;
+const DEBOUNCE_MS = 300;
+
 function fillMode(color: Color, mode: string): Color {
   if (mode === "light") return color;
   return {
@@ -161,7 +165,6 @@ function Widget() {
   const [FONT_SIZE, setFontSize] = useSyncedState("fontSize", 24);
   const [colorMode, setColorMode] = useSyncedState("colorMode", "light");
   const [includeFrame, setIncludeFrame] = useSyncedState("includeFrame", true);
-  const [isUIOpen, setIsUIOpen] = useSyncedState("isUIOpen", false);
   const LETTER_HEIGHT = (FONT_SIZE / 24) * 30;
   const PADDING = (FONT_SIZE / 24) * 10;
   const CORNER_RADIUS = (FONT_SIZE / 24) * 8;
@@ -227,14 +230,13 @@ function Widget() {
         // "figma.closePlugin()" will terminate the code.
         () =>
           new Promise<void>((resolve) => {
-            // Prevent opening multiple windows from rapid clicking (debounce)
-            if (isUIOpen) {
+            // Debounce: prevent rapid double-clicks using timestamp
+            const now = Date.now();
+            if (now - lastClickTime < DEBOUNCE_MS) {
               resolve(); // Resolve to prevent hanging
               return;
             }
-
-            // Mark UI as opening (temporary debounce flag)
-            setIsUIOpen(true);
+            lastClickTime = now;
 
             try {
               // Close any existing UI first to ensure only one editor is open at a time
@@ -256,17 +258,10 @@ function Widget() {
 
               figma.showUI(injectedHtml, { width: 500, height: 300 });
 
-              // Reset the flag immediately after showing UI
-              // The 300ms delay is just to prevent rapid double-clicks
-              setTimeout(() => {
-                setIsUIOpen(false);
-              }, 300);
-
               // Don't resolve - keep the promise pending to keep the UI open
               // The UI will close when the user closes it manually
             } catch (error) {
               console.error("Failed to open editor:", error);
-              setIsUIOpen(false);
               resolve(); // Resolve on error to prevent hanging
             }
           })
