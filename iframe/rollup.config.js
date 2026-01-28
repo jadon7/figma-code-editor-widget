@@ -1,4 +1,5 @@
 import resolve from "@rollup/plugin-node-resolve";
+import commonjs from "@rollup/plugin-commonjs";
 import execute from "rollup-plugin-execute";
 import typescript from "@rollup/plugin-typescript";
 import { terser } from "rollup-plugin-terser";
@@ -15,6 +16,7 @@ export default {
   plugins: [
     typescript(),
     resolve(),
+    commonjs(), // Add CommonJS plugin to handle @babel/runtime
     terser(),
     execute("node generate.js > ../ui.html"),
   ],

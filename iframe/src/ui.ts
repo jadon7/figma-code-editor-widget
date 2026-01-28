@@ -21,6 +21,7 @@ import { python } from "@codemirror/lang-python";
 import { php } from "@codemirror/lang-php";
 import { json } from "@codemirror/lang-json";
 import { java } from "@codemirror/lang-java";
+import { monokai } from "@uiw/codemirror-theme-monokai";
 
 // Replaced by the widget to inject state
 const INITIAL_DOC = "";
@@ -217,7 +218,7 @@ function measureTextWidth(text: string, fontSize: number): number {
 function getExtensions(language: LanguageSupport, languageName: string) {
   return [
     // Essential setup
-    [basicSetup, keymap.of([indentWithTab]), language],
+    [basicSetup, keymap.of([indentWithTab]), language, monokai],
     // Update function
     EditorView.updateListener.of((v: ViewUpdate) => {
       if (

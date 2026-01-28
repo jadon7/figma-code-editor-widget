@@ -4,6 +4,7 @@
     "watch": "rollup -c -w"
   },
   "devDependencies": {
+    "@rollup/plugin-commonjs": "^29.0.0",
     "@rollup/plugin-node-resolve": "^13.3.0",
     "@rollup/plugin-typescript": "^8.3.3",
     "@types/codemirror": "^5.60.5",
@@ -14,6 +15,7 @@
     "typescript": "*"
   },
   "dependencies": {
+    "@babel/runtime": "^7.28.6",
     "@codemirror/lang-cpp": "^6.0.1",
     "@codemirror/lang-css": "^6.0.0",
     "@codemirror/lang-html": "^6.1.0",
@@ -26,6 +28,7 @@
     "@codemirror/lang-rust": "^6.0.0",
     "@codemirror/lang-sql": "^6.0.0",
     "@codemirror/lang-xml": "^6.0.0",
+    "@uiw/codemirror-theme-monokai": "^4.25.4",
     "codemirror": "^6.0.1"
   }
 }
