@@ -377,13 +377,16 @@ const editor = new EditorView({
   parent: document.body,
 });
 
-// Focus the editor and move cursor to the end
-editor.focus();
-const docLength = editor.state.doc.length;
-editor.dispatch({
-  selection: { anchor: docLength, head: docLength },
-  scrollIntoView: true,
-});
+// Focus the editor and move cursor to the end after a short delay
+// to ensure the editor is fully mounted and ready
+setTimeout(() => {
+  editor.focus();
+  const docLength = editor.state.doc.length;
+  editor.dispatch({
+    selection: { anchor: docLength, head: docLength },
+    scrollIntoView: true,
+  });
+}, 100);
 
 // Listen to dropdown change events and update the editor with a new extension
 // configuration based on the selected language
