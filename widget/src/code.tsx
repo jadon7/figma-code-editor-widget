@@ -161,6 +161,7 @@ function Widget() {
   const [FONT_SIZE, setFontSize] = useSyncedState("fontSize", 24);
   const [colorMode, setColorMode] = useSyncedState("colorMode", "light");
   const [includeFrame, setIncludeFrame] = useSyncedState("includeFrame", true);
+  const [isUIOpen, setIsUIOpen] = useSyncedState("isUIOpen", false);
   const LETTER_HEIGHT = (FONT_SIZE / 24) * 30;
   const PADDING = (FONT_SIZE / 24) * 10;
   const CORNER_RADIUS = (FONT_SIZE / 24) * 8;
@@ -226,6 +227,19 @@ function Widget() {
         // "figma.closePlugin()" will terminate the code.
         () =>
           new Promise((resolve) => {
+            // Prevent opening multiple windows from rapid clicking (debounce)
+            if (isUIOpen) {
+              return;
+            }
+
+            // Mark UI as opening
+            setIsUIOpen(true);
+
+            // Reset the flag after 500ms to allow reopening
+            setTimeout(() => {
+              setIsUIOpen(false);
+            }, 500);
+
             // Close any existing UI first to ensure only one editor is open at a time
             figma.ui.close();
 
