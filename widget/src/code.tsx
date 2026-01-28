@@ -226,6 +226,9 @@ function Widget() {
         // "figma.closePlugin()" will terminate the code.
         () =>
           new Promise((resolve) => {
+            // Close any existing UI first to ensure only one editor is open at a time
+            figma.ui.close();
+
             const injectedHtml = __html__
               .replace(
                 /['"]\$\$\$INITIAL_DOC\$\$\$['"]/,
