@@ -7,8 +7,10 @@ import {
   defaultHighlightStyle,
   LanguageSupport,
   ensureSyntaxTree,
+  syntaxHighlighting,
+  HighlightStyle,
 } from "@codemirror/language";
-import { highlightTree } from "@lezer/highlight";
+import { highlightTree, tags as t } from "@lezer/highlight";
 import { javascript } from "@codemirror/lang-javascript";
 import { html } from "@codemirror/lang-html";
 import { cpp } from "@codemirror/lang-cpp";
@@ -21,7 +23,7 @@ import { python } from "@codemirror/lang-python";
 import { php } from "@codemirror/lang-php";
 import { json } from "@codemirror/lang-json";
 import { java } from "@codemirror/lang-java";
-import { monokai } from "@uiw/codemirror-theme-monokai";
+import { monokai, monokaiDarkStyle } from "@uiw/codemirror-theme-monokai";
 
 // Replaced by the widget to inject state
 const INITIAL_DOC = "";
@@ -195,6 +197,30 @@ const THEME_COLORS: { [key: string]: string } = {
   "tok-attributeName": "rgb(166, 226, 46)",
 };
 
+// Create custom highlight style using Monokai colors
+const customHighlightStyle = HighlightStyle.define([
+  { tag: t.keyword, class: "tok-keyword" },
+  { tag: t.string, class: "tok-string" },
+  { tag: t.number, class: "tok-number" },
+  { tag: t.comment, class: "tok-comment" },
+  { tag: t.lineComment, class: "tok-lineComment" },
+  { tag: t.blockComment, class: "tok-blockComment" },
+  { tag: t.function(t.variableName), class: "tok-function" },
+  { tag: t.variableName, class: "tok-variableName" },
+  { tag: t.propertyName, class: "tok-propertyName" },
+  { tag: t.className, class: "tok-className" },
+  { tag: t.typeName, class: "tok-typeName" },
+  { tag: t.constant(t.name), class: "tok-constant" },
+  { tag: t.bool, class: "tok-bool" },
+  { tag: t.null, class: "tok-null" },
+  { tag: t.operator, class: "tok-operator" },
+  { tag: t.punctuation, class: "tok-punctuation" },
+  { tag: t.name, class: "tok-name" },
+  { tag: t.definition(t.name), class: "tok-definition" },
+  { tag: t.tagName, class: "tok-tagName" },
+  { tag: t.attributeName, class: "tok-attributeName" },
+]);
+
 /**
  * Gets the style given a CodeMirror highlight class
  * @param className The CodeMirror class name
@@ -310,7 +336,7 @@ function processAndSendTokens(
       state.doc.length,
       (() => false) as unknown as number
     ),
-    defaultHighlightStyle,
+    customHighlightStyle,
     (from, to, classes) => highlighting.push([from, to, classes])
   );
 
