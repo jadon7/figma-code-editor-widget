@@ -232,9 +232,6 @@ function getStyle(className: string): Style {
     return STYLE_CACHE[className];
   }
 
-  // Debug: log the class name to see what we're getting
-  console.log("Class name:", className);
-
   // Parse class names (can be multiple space-separated)
   const classes = className.split(" ");
   let color = "rgb(248, 248, 242)"; // 默认前景色
@@ -244,7 +241,6 @@ function getStyle(className: string): Style {
   for (const cls of classes) {
     if (THEME_COLORS[cls]) {
       color = THEME_COLORS[cls];
-      console.log("Matched:", cls, "→", color);
       break;
     }
   }
