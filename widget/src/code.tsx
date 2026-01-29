@@ -166,9 +166,9 @@ function Widget() {
   const [colorMode, setColorMode] = useSyncedState("colorMode", "light");
   const [includeFrame, setIncludeFrame] = useSyncedState("includeFrame", true);
   const LETTER_HEIGHT = (FONT_SIZE / 24) * 30;
-  const PADDING = (FONT_SIZE / 24) * 10;
-  const CORNER_RADIUS = (FONT_SIZE / 24) * 8;
-  const BACKGROUND = colorMode === "light" ? "#FFFFFF" : "#343434";
+  const PADDING = (FONT_SIZE / 24) * 24;
+  const CORNER_RADIUS = (FONT_SIZE / 24) * 0;
+  const BACKGROUND = colorMode === "light" ? "#FFFFFF" : "#000000ff";
 
   usePropertyMenu(
     [
