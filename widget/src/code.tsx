@@ -113,9 +113,9 @@ function ensureFontWeight(
 
 function getFill(style: string): Color {
   const defaultColor = {
-    r: 0,
-    g: 0,
-    b: 0,
+    r: 0.97, // 浅灰色 rgb(248, 248, 242) - 适合深色背景
+    g: 0.97,
+    b: 0.95,
     a: 1,
   };
 
