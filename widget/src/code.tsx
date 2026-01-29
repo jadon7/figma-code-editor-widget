@@ -169,6 +169,12 @@ function Widget() {
   const CORNER_RADIUS = (FONT_SIZE / 24) * 0;
   const BACKGROUND = "#000000ff"; // Fixed dark mode
 
+  // Calculate line number width based on total lines
+  const totalLines = tokens.height;
+  const lineNumberDigits = totalLines.toString().length;
+  const LINE_NUMBER_WIDTH = lineNumberDigits * FONT_SIZE * 0.6 + FONT_SIZE; // digits + padding
+  const LINE_NUMBER_GAP = FONT_SIZE * 0.5; // gap between line numbers and code
+
   usePropertyMenu(
     [
       {
@@ -208,7 +214,7 @@ function Widget() {
 
   const component = (
     <Frame
-      width={tokens.width}
+      width={tokens.width + LINE_NUMBER_WIDTH + LINE_NUMBER_GAP}
       height={tokens.height * LETTER_HEIGHT}
       onClick={
         // Use async callbacks or return a promise to keep the Iframe window
@@ -253,12 +259,30 @@ function Widget() {
           })
       }
     >
+      {/* Render line numbers */}
+      {Array.from({ length: totalLines }, (_, i) => i + 1).map((lineNum) => (
+        <Text
+          key={`line-${lineNum}`}
+          fontFamily={FONT_FAMILY}
+          fontSize={FONT_SIZE}
+          x={0}
+          y={(lineNum - 1) * LETTER_HEIGHT}
+          width={LINE_NUMBER_WIDTH}
+          horizontalAlignText="right"
+          fill={{ r: 0.4, g: 0.4, b: 0.4, a: 1 }} // Gray color for line numbers
+          fontWeight="normal"
+        >
+          {lineNum.toString()}
+        </Text>
+      ))}
+
+      {/* Render code tokens with offset */}
       {tokens.tokens.map((token) => {
         return (
           <Text
             fontFamily={FONT_FAMILY}
             fontSize={FONT_SIZE}
-            x={token.x}
+            x={token.x + LINE_NUMBER_WIDTH + LINE_NUMBER_GAP}
             y={token.y * LETTER_HEIGHT}
             fill={getFill(token.style.color)}
             fontWeight={ensureFontWeight(token.style.weight)}
