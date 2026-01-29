@@ -146,31 +146,86 @@ const measureCtx = measureCanvas.getContext("2d")!;
 // Global style cache
 const STYLE_CACHE: { [style: string]: Style } = {};
 
+// ============================================
+// 🎨 主题颜色配置 - 在这里修改颜色！
+// ============================================
+const THEME_COLORS: { [key: string]: string } = {
+  // 关键字 (if, else, return, function, etc.)
+  "tok-keyword": "rgb(249, 38, 114)",      // 粉红色
+
+  // 字符串
+  "tok-string": "rgb(230, 219, 116)",      // 黄色
+
+  // 数字
+  "tok-number": "rgb(174, 129, 255)",      // 紫色
+
+  // 注释
+  "tok-comment": "rgb(136, 132, 111)",     // 灰色
+  "tok-lineComment": "rgb(136, 132, 111)",
+  "tok-blockComment": "rgb(136, 132, 111)",
+
+  // 函数名
+  "tok-function": "rgb(102, 217, 239)",    // 青色
+  "tok-variableName": "rgb(102, 217, 239)",
+
+  // 属性名
+  "tok-propertyName": "rgb(102, 217, 239)",
+
+  // 类名
+  "tok-className": "rgb(166, 226, 46)",    // 绿色
+  "tok-typeName": "rgb(102, 217, 239)",
+
+  // 常量
+  "tok-constant": "rgb(174, 129, 255)",
+  "tok-bool": "rgb(174, 129, 255)",
+  "tok-null": "rgb(174, 129, 255)",
+
+  // 运算符
+  "tok-operator": "rgb(249, 38, 114)",
+
+  // 标点符号
+  "tok-punctuation": "rgb(248, 248, 242)", // 浅灰色
+
+  // 变量名
+  "tok-name": "rgb(253, 151, 31)",         // 橙色
+  "tok-definition": "rgb(253, 151, 31)",
+
+  // HTML/XML 标签
+  "tok-tagName": "rgb(249, 38, 114)",
+  "tok-attributeName": "rgb(166, 226, 46)",
+};
+
 /**
  * Gets the style given a CodeMirror highlight class
  * @param className The CodeMirror class name
- * @returns A style object with computed styles based on the iframe DOM
+ * @returns A style object with theme colors
  */
 function getStyle(className: string): Style {
-  // Check if the style is cached to avoid unnecessary computation
+  // Check if the style is cached
   if (STYLE_CACHE[className] != null) {
     return STYLE_CACHE[className];
   }
 
-  // Create a temporary element
-  const tmpElem = document.createElement("div");
-  tmpElem.className = className;
-  document.body.appendChild(tmpElem);
-  // Update the cache with the computed style
-  const computed = getComputedStyle(tmpElem);
-  STYLE_CACHE[className] = {
-    color: computed.color,
-    weight: computed.fontWeight,
-  };
-  document.body.removeChild(tmpElem);
+  // Parse class names (can be multiple space-separated)
+  const classes = className.split(" ");
+  let color = "rgb(248, 248, 242)"; // 默认前景色
+  let weight = "400";
 
-  // Return getStyle, which will retrieve from cache now
-  return getStyle(className);
+  // Find matching color from theme
+  for (const cls of classes) {
+    if (THEME_COLORS[cls]) {
+      color = THEME_COLORS[cls];
+      break;
+    }
+  }
+
+  // Check for bold
+  if (classes.includes("tok-strong")) {
+    weight = "700";
+  }
+
+  STYLE_CACHE[className] = { color, weight };
+  return STYLE_CACHE[className];
 }
 
 /**

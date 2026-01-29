@@ -260,7 +260,7 @@ function Widget() {
             fontSize={FONT_SIZE}
             x={token.x}
             y={token.y * LETTER_HEIGHT}
-            fill={fillMode(getFill(token.style.color), "dark")}
+            fill={getFill(token.style.color)}
             fontWeight={ensureFontWeight(token.style.weight)}
             key={token.text}
           >
