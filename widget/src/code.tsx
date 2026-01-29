@@ -163,12 +163,11 @@ function Widget() {
   );
 
   const [FONT_SIZE, setFontSize] = useSyncedState("fontSize", 24);
-  const [colorMode, setColorMode] = useSyncedState("colorMode", "light");
   const [includeFrame, setIncludeFrame] = useSyncedState("includeFrame", true);
   const LETTER_HEIGHT = (FONT_SIZE / 24) * 30;
   const PADDING = (FONT_SIZE / 24) * 24;
   const CORNER_RADIUS = (FONT_SIZE / 24) * 0;
-  const BACKGROUND = colorMode === "light" ? "#FFFFFF" : "#000000ff";
+  const BACKGROUND = "#000000ff"; // Fixed dark mode
 
   usePropertyMenu(
     [
@@ -182,23 +181,10 @@ function Widget() {
           { label: "Unframed", option: "false" },
         ],
       },
-      {
-        itemType: "dropdown",
-        selectedOption: colorMode,
-        tooltip: "Color mode",
-        propertyName: "colorMode",
-        options: [
-          { label: "Light mode", option: "light" },
-          { label: "Dark mode", option: "dark" },
-        ],
-      },
     ],
     (e) => {
       if (e.propertyName === "includeFrame") {
         setIncludeFrame(e.propertyValue === "true");
-      }
-      if (e.propertyName === "colorMode") {
-        setColorMode(e.propertyValue);
       }
     }
   );
@@ -274,7 +260,7 @@ function Widget() {
             fontSize={FONT_SIZE}
             x={token.x}
             y={token.y * LETTER_HEIGHT}
-            fill={fillMode(getFill(token.style.color), colorMode)}
+            fill={fillMode(getFill(token.style.color), "dark")}
             fontWeight={ensureFontWeight(token.style.weight)}
             key={token.text}
           >
